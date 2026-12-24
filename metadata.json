@@ -1,0 +1,6 @@
+{
+  "name": "Fletch",
+  "description": "A tactile architectural arrow-escape puzzle game where tangled ink arrows slither cleanly off a drafting board.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
