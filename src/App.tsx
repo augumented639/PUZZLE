@@ -20,6 +20,7 @@ import {
 import { CAMPAIGN_LEVELS, createEndlessLevel } from './game/levels';
 import {
   loadSavedData,
+  nextTheme,
   persistSavedData,
   recordLevelCompletion,
   setSavedPreference,
@@ -123,10 +124,11 @@ export default function App() {
     }
   }, []);
 
-  // Persist save state whenever it changes
+  // Persist save state and sync audio mute + root theme class
   useEffect(() => {
     persistSavedData(saved);
     soundEngine.setMuted(saved.muted);
+    document.documentElement.classList.toggle('dark', saved.theme === 'dark');
   }, [saved]);
 
   // Mirror game state to document.body.dataset.state for shell / accessibility / tests
@@ -234,6 +236,11 @@ export default function App() {
   const handleModeChange = useCallback((mode: GameMode) => {
     soundEngine.playClick();
     setSaved((prev) => setSavedPreference(prev, 'mode', mode));
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    soundEngine.playClick();
+    setSaved((prev) => setSavedPreference(prev, 'theme', nextTheme(prev.theme)));
   }, []);
 
   const handlePauseToggle = useCallback(() => {
@@ -598,6 +605,11 @@ export default function App() {
     [saved.progressByLevel]
   );
 
+  const totalStars = useMemo(
+    () => Object.values(saved.progressByLevel).reduce((sum, p) => sum + (p.stars ?? 0), 0),
+    [saved.progressByLevel]
+  );
+
   const hasNextCampaignLevel = useMemo(() => {
     if (currentLevel.isProcedural) return false;
     return currentLevel.id < CAMPAIGN_LEVELS.length;
@@ -608,9 +620,14 @@ export default function App() {
       {gameState === 'TITLE_MENU' ? (
         <TitleScreen
           mode={saved.mode}
+          theme={saved.theme}
+          muted={saved.muted}
           completedCount={completedCount}
+          totalStars={totalStars}
           totalLevels={CAMPAIGN_LEVELS.length}
           onModeChange={handleModeChange}
+          onToggleTheme={handleToggleTheme}
+          onToggleMute={handleToggleMute}
           onStart={handleStartFromTitle}
           onOpenLevels={() => {
             soundEngine.playClick();
@@ -635,18 +652,20 @@ export default function App() {
             canUndo={history.length > 0 && !isResolvingEnd}
             showGuides={saved.showGuides}
             muted={saved.muted}
+            theme={saved.theme}
             hintTier={hintTier}
             onHint={handleHint}
             onUndo={handleUndo}
             onToggleGuides={handleToggleGuides}
             onRestart={handleRestart}
             onToggleMute={handleToggleMute}
+            onToggleTheme={handleToggleTheme}
             onPause={handlePauseToggle}
           />
 
           {/* Central Unobstructed Drafting Board Arena (>85% clear viewport) */}
           <main className="relative flex min-h-0 flex-1 items-center justify-center py-4 sm:py-6">
-            <div className="flex h-full max-h-[640px] w-full max-w-[640px] items-center justify-center">
+            <div className="flex h-full max-h-[650px] w-full max-w-[650px] items-center justify-center">
               <GameBoard
                 level={currentLevel}
                 activeArrows={activeArrows}
@@ -657,6 +676,7 @@ export default function App() {
                 selectedArrowId={selectedArrowId}
                 showGuides={saved.showGuides}
                 interactive={gameState === 'PLAYING' && !isResolvingEnd && !showLevelSelect}
+                theme={saved.theme}
                 boardKey={`${currentLevel.id}-${boardRunId}`}
                 onArrowClick={handleArrowClick}
                 onExitComplete={handleExitComplete}
@@ -666,17 +686,17 @@ export default function App() {
           </main>
 
           {/* Subtle Bottom Safe-Margin Control Hint / Hint Callout */}
-          <footer className="flex shrink-0 items-center justify-center pb-1 text-center text-[12px] tracking-[0.02em] text-[#617082]">
+          <footer className="flex shrink-0 items-center justify-center pb-1 text-center text-[12px] tracking-[0.02em] text-[#617082] dark:text-[#7F91A8]">
             {hintTier === 1 ? (
-              <span className="font-medium text-[#92400E]">
+              <span className="font-medium text-[#92400E] dark:text-[#FBBF24]">
                 Follow the highlighted arrow &nbsp;·&nbsp; Press H again to reveal its exit ray
               </span>
             ) : hintTier === 2 ? (
-              <span className="font-medium text-[#92400E]">
+              <span className="font-medium text-[#92400E] dark:text-[#FBBF24]">
                 Path is clear along the dashed gold line — click the arrow to launch
               </span>
             ) : blockedFeedback ? (
-              <span className="font-medium text-[#9E2A1E]">
+              <span className="font-medium text-[#9E2A1E] dark:text-[#F87171]">
                 Blocked — clear the marked arrow first
               </span>
             ) : (
@@ -733,6 +753,7 @@ export default function App() {
           highestUnlockedLevel={saved.highestUnlockedLevel}
           progressByLevel={saved.progressByLevel}
           endlessCleared={saved.endlessCleared}
+          theme={saved.theme}
           onSelectLevel={handleSelectCampaignLevel}
           onSelectEndless={handleStartEndless}
           onClose={() => setShowLevelSelect(false)}

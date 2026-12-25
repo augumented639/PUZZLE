@@ -57,6 +57,8 @@ export interface LevelProgress {
   completed: boolean;
 }
 
+export type ThemeMode = 'light' | 'dark';
+
 export interface SavedData {
   highestUnlockedLevel: number;
   progressByLevel: Record<number, LevelProgress>;
@@ -64,6 +66,7 @@ export interface SavedData {
   muted: boolean;
   mode: GameMode;
   showGuides: boolean;
+  theme: ThemeMode;
 }
 
 export interface EndSnapshot {

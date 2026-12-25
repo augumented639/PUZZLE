@@ -1,4 +1,4 @@
-import type { GameMode, LevelProgress, SavedData } from './types';
+import type { GameMode, LevelProgress, SavedData, ThemeMode } from './types';
 
 const STORAGE_KEY = 'fletch_puzzle_save_v1';
 
@@ -9,6 +9,7 @@ export const DEFAULT_SAVE: SavedData = {
   muted: false,
   mode: 'standard',
   showGuides: false,
+  theme: 'light',
 };
 
 export function loadSavedData(): SavedData {
@@ -33,6 +34,7 @@ export function loadSavedData(): SavedData {
       muted: Boolean(parsed.muted),
       mode: parsed.mode === 'zen' ? 'zen' : 'standard',
       showGuides: Boolean(parsed.showGuides),
+      theme: parsed.theme === 'dark' ? 'dark' : 'light',
     };
   } catch {
     return { ...DEFAULT_SAVE };
@@ -96,7 +98,7 @@ export function recordLevelCompletion(
   return { updated, isNewBest };
 }
 
-export function setSavedPreference<K extends 'muted' | 'mode' | 'showGuides'>(
+export function setSavedPreference<K extends 'muted' | 'mode' | 'showGuides' | 'theme'>(
   current: SavedData,
   key: K,
   value: SavedData[K]
@@ -109,4 +111,8 @@ export function setSavedPreference<K extends 'muted' | 'mode' | 'showGuides'>(
 
 export function formatModeLabel(mode: GameMode): string {
   return mode === 'standard' ? 'Standard' : 'Zen';
+}
+
+export function nextTheme(theme: ThemeMode): ThemeMode {
+  return theme === 'dark' ? 'light' : 'dark';
 }
